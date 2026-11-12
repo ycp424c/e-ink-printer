@@ -101,6 +101,20 @@ def _sample_balances(*, alert: bool = False) -> list[AccountBalance]:
 
 
 class DashboardLayoutTests(unittest.TestCase):
+    def test_three_accounts_place_codex_across_the_first_row(self) -> None:
+        balances = [balance for balance in _sample_balances() if balance.name != "KIMI"]
+        boxes = render._grid_boxes(balances)
+
+        self.assertEqual(len(boxes), 3)
+        self.assertEqual(boxes[0][0], render.MARGIN)
+        self.assertEqual(boxes[0][2], render.WIDTH - render.MARGIN)
+        self.assertEqual(boxes[1][1], boxes[0][3] + render.GAP)
+        self.assertEqual(boxes[1][1], boxes[2][1])
+        self.assertEqual(boxes[1][2] + render.GAP, boxes[2][0])
+        self.assertEqual(boxes[2][2], render.WIDTH - render.MARGIN)
+        self.assertEqual(boxes[1][3], render.GRID_BOTTOM)
+        self.assertEqual(boxes[2][3], render.GRID_BOTTOM)
+
     def test_default_title_is_generic(self) -> None:
         self.assertEqual(render.DEFAULT_TITLE, "AI Dashboard")
 

@@ -5,11 +5,10 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
 
 from .base import AccountBalance, WindowUsage, error_balance
-from . import codex, deepseek, kimi, tokenhub
+from . import codex, deepseek, tokenhub
 
 PROVIDERS = (
     ("codex", codex.fetch),
-    ("kimi", kimi.fetch),
     ("deepseek", deepseek.fetch),
     ("tokenhub", tokenhub.fetch),
 )

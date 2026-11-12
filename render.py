@@ -339,12 +339,16 @@ def _row_density(row: list[AccountBalance]) -> float:
 
 
 def _grid_boxes(balances: list[AccountBalance]) -> list[tuple[int, int, int, int]]:
-    """为最多四张卡片生成内容感知的 2 列网格。"""
+    """为最多四张卡片排版；三张时首张横跨第一行。"""
     visible = balances[:4]
     if not visible:
         return []
 
-    rows = [visible[index : index + 2] for index in range(0, len(visible), 2)]
+    rows = (
+        [visible[:1], visible[1:]]
+        if len(visible) == 3
+        else [visible[index : index + 2] for index in range(0, len(visible), 2)]
+    )
     available_height = GRID_BOTTOM - GRID_TOP - GAP * (len(rows) - 1)
     densities = [_row_density(row) for row in rows]
     density_total = sum(densities)
@@ -360,10 +364,10 @@ def _grid_boxes(balances: list[AccountBalance]) -> list[tuple[int, int, int, int
         allocated += height
 
     inner_width = WIDTH - 2 * MARGIN
-    card_width = (inner_width - GAP) // 2
     boxes: list[tuple[int, int, int, int]] = []
     y = GRID_TOP
     for row, height in zip(rows, heights):
+        card_width = (inner_width - GAP * (len(row) - 1)) // len(row)
         for column in range(len(row)):
             x = MARGIN + column * (card_width + GAP)
             boxes.append((x, y, x + card_width, y + height))
@@ -401,7 +405,7 @@ def render_image(
     draw.line((12, 40, WIDTH - 12, 40), fill=FG, width=1)
     draw.line((12, 40, 72, 40), fill=RED, width=3)
 
-    # ── 内容感知的 2 列卡片网格 ──────────────────────────────
+    # ── 内容感知的卡片网格 ───────────────────────────────────
     for balance, box in zip(balances[:4], _grid_boxes(balances)):
         _draw_card(draw, box, balance)
 
@@ -411,7 +415,7 @@ def render_image(
 def main() -> None:
     parser = argparse.ArgumentParser(description="渲染余额墨水屏图片")
     parser.add_argument("--out", default="logs/preview.png", help="输出 PNG 路径")
-    parser.add_argument("--balances", help="逗号分隔过滤（如 codex,kimi），默认全部")
+    parser.add_argument("--balances", help="逗号分隔过滤（如 codex,deepseek），默认全部")
     parser.add_argument("--title", default=DEFAULT_TITLE, help=f"看板标题（默认 {DEFAULT_TITLE}）")
     args = parser.parse_args()
 

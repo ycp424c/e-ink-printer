@@ -15,9 +15,10 @@ Bluetooth Low Energy（BLE）刷新到兼容 epdiy.cn GR5513 协议的电子墨�
 
 ## 功能特性
 
-- 并发查询 Codex、Kimi、DeepSeek、TokenHub。
+- 默认并发查询 Codex、DeepSeek、TokenHub；Kimi 保留单独查询命令。
 - 同时展示套餐总额度、滚动时间窗、API 余额和重置时间。
-- 根据内容复杂度自动分配卡片高度，最多展示四个账户。
+- 默认 Codex 横跨第一行，DeepSeek 与 TokenHub 并排展示在第二行；根据内容复杂度
+  自动分配卡片高度，渲染器最多支持四个账户。
 - 针对 1-bit 墨水屏优化中文小字、硬边进度条和黑白红视觉层级。
 - 高用量、低余额、查询失败时使用红色告警；健康状态保留少量红色视觉锚点。
 - 支持只查询并生成 PNG，也支持通过 BLE 覆盖指定槽位并立即刷新。
@@ -29,7 +30,7 @@ Bluetooth Low Energy（BLE）刷新到兼容 epdiy.cn GR5513 协议的电子墨�
 | 账户 | 展示内容 | 默认凭据来源 | 告警条件 | 状态 |
 | --- | --- | --- | --- | --- |
 | Codex | 套餐、用量窗口、重置时间、credits | `~/.codex/auth.json` | 用量 > 80%，或 credits < ¥10 | 已接入 |
-| Kimi Coding Plan | 套餐用量、5 小时窗口、重置时间 | `~/.cc-switch/cc-switch.db` | 剩余额度 < 20，或用量 > 80% | 已接入 |
+| Kimi Coding Plan | 月总 / 周套餐用量、5 小时窗口、重置时间（按实际返回展示） | `~/.cc-switch/cc-switch.db` | 旧版套餐剩余额度 < 20，或任一窗口用量 > 80% | 仅单独查询，默认看板不展示 |
 | DeepSeek | CNY / USD API 余额及余额构成 | `~/.cc-switch/cc-switch.db` | CNY 余额 < ¥10 | 已接入 |
 | Tencent TokenHub | 套餐主包余量；无套餐时自动显示账户余额 | `.env` 的 `TENCENTCLOUD_SECRET_ID` / `TENCENTCLOUD_SECRET_KEY` | 用量 > 80%，或余额 < ¥10 | 已接入 |
 
@@ -251,6 +252,13 @@ TokenHub 的凭据只从进程环境变量或 `.env` 读取，不做本机文件
 
 - **卡片显示查询异常**：先运行对应的 `python -m balances.<provider>`，确认凭据和
   网络是否可用。
+- **Kimi 显示无套餐额度**：用量接口没有返回有效额度时，程序会只读查询同一把
+  Key 对应的账户档位；仅当账户明确返回 `Free` 时显示此提示。请核对该 Key 所属
+  账户的 Coding 订阅，不代表程序已确认订阅到期。其他空响应显示“接口未返回额度”，
+  不会当成 0% 或成功查询。解析同时兼容旧版 `usage` / `limits` 与新版 `usages`
+  比例字段；新版没有周窗口时不会补造周额度，`limit_month_code` 只属于月总用量的
+  构成，不作为独立额度窗口。参考[官方会员权益](https://www.kimi.com/code/docs/kimi-code/membership.html)
+  和[官方客户端解析](https://github.com/MoonshotAI/kimi-code/blob/main/packages/oauth/src/managed-usage.ts)。
 - **找不到 BLE 设备**：确认设备已唤醒、系统蓝牙已开启、终端拥有蓝牙权限，并按需
   增大 `--ble-timeout`。
 - **预览正常但实屏文字发虚**：主流程已使用无抖动二值化和较高黑色阈值；先确认
